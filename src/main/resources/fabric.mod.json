@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "bte_roadpath",
+  "version": "${version}",
+  "name": "BTE Road Path",
+  "description": "Setzt aus kopierten Koordinaten eine Poly-Selection und zieht die Linie mit //sconnect.",
+  "environment": "client",
+  "entrypoints": { "client": ["de.bte.roadpath.RoadPathMod"] },
+  "depends": { "fabricloader": ">=0.19.0", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
+}
