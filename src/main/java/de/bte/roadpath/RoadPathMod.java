@@ -57,15 +57,16 @@ public final class RoadPathMod implements ClientModInitializer {
             source.sendError(Component.literal("[Road] Läuft schon. Erst /road stop."));
             return 0;
         }
-        if (!client.player.getMainHandItem().is(Items.WOODEN_AXE)) {
-            source.sendError(Component.literal("[Road] Nimm die WorldEdit-Axt (Holzaxt) in die Hand."));
-            return 0;
-        }
         try {
-            var points = PathParser.parse(SDLClipboard.SDL_GetClipboardText());
+            var parsed = PathParser.parse(SDLClipboard.SDL_GetClipboardText());
+            if (parsed.needsAxe() && !client.player.getMainHandItem().is(Items.WOODEN_AXE)) {
+                source.sendError(Component.literal("[Road] Nimm die WorldEdit-Axt (Holzaxt) in die Hand."));
+                return 0;
+            }
             level = client.level;
-            job = new RoadJob(new MinecraftGame(client), points, block.trim());
-            source.sendFeedback(Component.literal("[Road] " + points.size() + " Punkte. Bitte nicht bewegen. Abbruch: /road stop"));
+            job = new RoadJob(new MinecraftGame(client), parsed.segments(), parsed.dashes(), block.trim());
+            String what = parsed.dashes() ? parsed.segments().size() + " Striche" : parsed.pointCount() + " Punkte";
+            source.sendFeedback(Component.literal("[Road] " + what + ". Bitte nicht bewegen. Abbruch: /road stop"));
             return 1;
         } catch (IllegalArgumentException e) {
             source.sendError(Component.literal("[Road] " + e.getMessage()));
@@ -84,18 +85,20 @@ public final class RoadPathMod implements ClientModInitializer {
         }
 
         @Override
-        public boolean clickGround() {
+        public int[] ground(boolean click) {
             LocalPlayer p = client.player;
-            if (!p.getMainHandItem().is(Items.WOODEN_AXE)) return false;
+            if (click && !p.getMainHandItem().is(Items.WOODEN_AXE)) return null;
             // Ersten festen Block unter den Füßen suchen (Gras, Blumen usw. werden übersprungen)
             for (int down = 0; down <= 4; down++) {
                 BlockPos pos = BlockPos.containing(p.getX(), p.getY() - 0.01 - down, p.getZ());
                 if (client.level.getBlockState(pos).getCollisionShape(client.level, pos).isEmpty()) continue;
-                Vec3 hit = new Vec3(p.getX(), pos.getY() + 1.0, p.getZ());
-                client.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, pos, false));
-                return true;
+                if (click) {
+                    Vec3 hit = new Vec3(p.getX(), pos.getY() + 1.0, p.getZ());
+                    client.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, pos, false));
+                }
+                return new int[] { pos.getX(), pos.getY(), pos.getZ() };
             }
-            return false;
+            return null;
         }
 
         @Override
